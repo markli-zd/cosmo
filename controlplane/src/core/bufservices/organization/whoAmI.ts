@@ -40,6 +40,7 @@ export function whoAmI(
       organizationId: organization.id,
       organizationName: organization.name,
       organizationSlug: organization.slug,
+      userEmail: authContext.userDisplayName,
     };
   });
 }
