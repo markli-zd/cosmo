@@ -2904,6 +2904,29 @@ func (e *Environment) NATSPublishUntilMinMessagesSent(conn *nats.Conn, subject s
 	}
 }
 
+// Mock subgraph WebSocket handlers must follow the graphql-transport-ws protocol.
+// A correct handler reads connection_init, sends connection_ack, reads the subscribe
+// message, and only then sends data (next) and complete messages:
+//
+//	// 1. Read connection_init
+//	_, _, err = testenv.WSReadMessage(t, conn)
+//	require.NoError(t, err)
+//	// 2. Send connection_ack
+//	err = testenv.WSWriteMessage(t, conn, websocket.TextMessage, []byte(`{"type":"connection_ack"}`))
+//	require.NoError(t, err)
+//	// 3. Read subscribe (MUST NOT skip — causes "Internal server error" on Linux/epoll)
+//	_, _, err = testenv.WSReadMessage(t, conn)
+//	require.NoError(t, err)
+//	// 4. Send data
+//	err = testenv.WSWriteMessage(t, conn, websocket.TextMessage, []byte(dataMessage))
+//	require.NoError(t, err)
+//	// 5. Send complete
+//	err = testenv.WSWriteMessage(t, conn, websocket.TextMessage, []byte(completeMessage))
+//	require.NoError(t, err)
+//
+// Skipping the subscribe read (step 3) appears to work on macOS where the subscription
+// client uses a goroutine-based path, but fails on Linux CI where the epoll-based path
+// delivers data before the subscribe message is sent, causing a protocol violation.
 func WSReadMessage(t testing.TB, conn *websocket.Conn) (messageType int, p []byte, err error) {
 	b := backoff.New(5*time.Second, 100*time.Millisecond)
 
