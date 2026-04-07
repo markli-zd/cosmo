@@ -753,6 +753,14 @@ func TestCircuitBreaker(t *testing.T) {
 			t.Logf("received message: %s", string(message))
 			t.Logf("circuit breaker status changed count: %d", xEnv.Observer().FilterMessage("Circuit breaker status changed").Len())
 			t.Logf("circuit breaker open count: %d", xEnv.Observer().FilterMessage("Circuit breaker open, request callback did not execute").Len())
+			for _, entry := range xEnv.Observer().FilterMessage("Resolving GraphQL subscription").All() {
+				t.Logf("subscription resolve error: %v", entry.ContextMap())
+			}
+			for _, entry := range xEnv.Observer().All() {
+				if entry.Level >= zapcore.WarnLevel {
+					t.Logf("WARN/ERROR log: %s | %v", entry.Message, entry.ContextMap())
+				}
+			}
 
 			require.JSONEq(t, timestampMessage, string(message))
 
